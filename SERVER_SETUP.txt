@@ -1,0 +1,46 @@
+HTTP 500 ERROR - IMMEDIATE FIX STEPS
+=====================================
+
+1. SSH ya cPanel Terminal mein ye commands run karein:
+
+   cd /path/to/your/fbm/public
+   (ya jo bhi aapka project path hai)
+
+2. Phir ye commands run karein:
+
+   cd ..
+   php artisan key:generate
+   php artisan config:clear
+   php artisan cache:clear
+   php artisan route:clear
+   php artisan view:clear
+   php artisan storage:link
+   php artisan migrate --force
+   php artisan config:cache
+   php artisan route:cache
+
+3. Permissions set karein (Linux server par):
+
+   chmod -R 755 storage
+   chmod -R 755 bootstrap/cache
+
+4. .env file check karein:
+   - APP_KEY set ho
+   - APP_DEBUG=false (production mein)
+   - Database credentials sahi hon
+   - APP_URL=https://fbm.swfl-addiction.com
+
+5. Document Root check karein:
+   - Server ka document root "public" folder par point karna chahiye
+   - Example: /home/username/public_html/fbm/public
+
+6. Agar phir bhi error aaye:
+   - .env mein APP_DEBUG=true set karein temporarily
+   - Phir actual error message dekh sakte hain
+   - storage/logs/laravel.log check karein
+
+IMPORTANT:
+- Vendor folder upload ho chuka hai?
+- Storage folder writable hai?
+- PHP version 8.2+ hai?
+

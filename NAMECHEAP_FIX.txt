@@ -1,0 +1,58 @@
+NAMECHEAP SERVER - VENDOR FOLDER ERROR FIX
+==========================================
+
+ERROR: Missing vendor/autoload.php
+PATH: /home/swfluhzc/fbm.swfl-addiction.com/
+
+SOLUTION:
+---------
+
+1. cPanel mein SSH Terminal open karein
+   (ya SSH client se connect karein)
+
+2. Project folder mein jayein:
+   cd /home/swfluhzc/fbm.swfl-addiction.com
+
+3. Composer check karein:
+   composer --version
+
+4. Agar Composer installed hai:
+   composer install --no-dev --optimize-autoloader
+
+5. Agar Composer nahi hai, pehle install karein:
+   curl -sS https://getcomposer.org/installer | php
+   php composer.phar install --no-dev --optimize-autoloader
+
+6. Phir ye commands run karein:
+   php artisan key:generate
+   php artisan config:clear
+   php artisan cache:clear
+   php artisan storage:link
+   php artisan migrate --force
+   php artisan config:cache
+   php artisan route:cache
+
+7. Permissions set karein:
+   chmod -R 755 storage
+   chmod -R 755 bootstrap/cache
+   chmod -R 755 vendor
+
+ALTERNATIVE (Agar Composer use nahi kar sakte):
+-----------------------------------------------
+
+1. Local machine par vendor folder generate karein:
+   cd D:\FBM\fbm
+   composer install --no-dev --optimize-autoloader
+
+2. Vendor folder ko ZIP mein compress karein
+
+3. cPanel File Manager se upload karein:
+   /home/swfluhzc/fbm.swfl-addiction.com/vendor/
+
+4. Extract karein aur permissions set karein
+
+IMPORTANT:
+- Vendor folder bahut bada hota hai (50-100MB+)
+- FTP se upload karna slow ho sakta hai
+- Best hai Composer use karein server par
+
