@@ -114,22 +114,12 @@
             @enderror
         </div>
 
-        <div class="form-row">
-            <div class="form-group">
-                <label for="email">Email</label>
-                <input type="email" id="email" name="email" value="{{ old('email', $employee->email) }}">
-                @error('email')
-                    <div class="error">{{ $message }}</div>
-                @enderror
-            </div>
-
-            <div class="form-group">
-                <label for="phone">Phone</label>
-                <input type="text" id="phone" name="phone" value="{{ old('phone', $employee->phone) }}" placeholder="0300-1234567">
-                @error('phone')
-                    <div class="error">{{ $message }}</div>
-                @enderror
-            </div>
+        <div class="form-group">
+            <label for="phone">Phone</label>
+            <input type="text" id="phone" name="phone" value="{{ old('phone', $employee->phone) }}" placeholder="0300-1234567">
+            @error('phone')
+                <div class="error">{{ $message }}</div>
+            @enderror
         </div>
 
         <div class="form-group">
@@ -150,9 +140,9 @@
             </div>
 
             <div class="form-group">
-                <label for="salary">Salary (Rs.)</label>
-                <input type="number" id="salary" name="salary" value="{{ old('salary', $employee->salary) }}" step="0.01" min="0" placeholder="50000">
-                @error('salary')
+                <label for="sections">Sections</label>
+                <input type="text" id="sections" name="sections" value="{{ old('sections', $employee->sections) }}" placeholder="e.g., Section A, Section B">
+                @error('sections')
                     <div class="error">{{ $message }}</div>
                 @enderror
             </div>
@@ -180,6 +170,18 @@
         </div>
 
         <div class="form-group">
+            <label for="shift">Shift</label>
+            <select id="shift" name="shift">
+                <option value="">Select Shift</option>
+                <option value="day" {{ old('shift', $employee->shift) == 'day' ? 'selected' : '' }}>Day Shift</option>
+                <option value="night" {{ old('shift', $employee->shift) == 'night' ? 'selected' : '' }}>Night Shift</option>
+            </select>
+            @error('shift')
+                <div class="error">{{ $message }}</div>
+            @enderror
+        </div>
+
+        <div class="form-group">
             <label for="address">Address</label>
             <textarea id="address" name="address" placeholder="Enter employee address">{{ old('address', $employee->address) }}</textarea>
             @error('address')
@@ -193,5 +195,6 @@
         </div>
     </form>
 </div>
+
 @endsection
 

@@ -170,6 +170,30 @@
             display: inline-block;
         }
 
+        /* Main Content Area */
+        .main-content {
+            flex: 1;
+            margin-left: 260px;
+            padding: 30px;
+        }
+
+        .content-header {
+            background: white;
+            border-radius: 12px;
+            padding: 25px 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .content-header h1 {
+            color: #333;
+            font-size: 28px;
+            font-weight: 600;
+        }
+
         .sidebar-footer {
             position: absolute;
             bottom: 0;
@@ -204,30 +228,6 @@
         .btn-logout-sidebar:hover {
             background: rgba(239, 68, 68, 0.3);
             border-color: rgba(239, 68, 68, 0.7);
-        }
-
-        /* Main Content Area */
-        .main-content {
-            flex: 1;
-            margin-left: 260px;
-            padding: 30px;
-        }
-
-        .content-header {
-            background: white;
-            border-radius: 12px;
-            padding: 25px 30px;
-            margin-bottom: 30px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .content-header h1 {
-            color: #333;
-            font-size: 28px;
-            font-weight: 600;
         }
 
         .content-card {
@@ -309,7 +309,11 @@
         <div class="sidebar-header">
             <div style="display: flex; flex-direction: column; align-items: center; width: 100%;">
                 <a href="{{ route('dashboard') }}" class="logo-link">
-                    <img src="{{ asset('images/WhatsApp Image 2026-01-05 at 2.18.52 PM.jpeg') }}" alt="FBM Logo" class="sidebar-logo">
+                    @php
+                        $sidebarLogoPath = \App\Models\Setting::get('sidebar_logo_path', 'images/WhatsApp Image 2026-01-05 at 2.18.52 PM.jpeg');
+                        $sidebarLogoUrl = str_starts_with($sidebarLogoPath, 'storage/') ? asset('storage/' . str_replace('storage/', '', $sidebarLogoPath)) : (str_starts_with($sidebarLogoPath, 'logos/') ? asset('storage/' . $sidebarLogoPath) : asset($sidebarLogoPath));
+                    @endphp
+                    <img src="{{ $sidebarLogoUrl }}" alt="Company Logo" class="sidebar-logo">
                 </a>
             </div>
             <button class="sidebar-close" onclick="closeSidebar()">×</button>
@@ -323,10 +327,17 @@
                 <span>Employees</span>
             </a>
             <a href="{{ route('pay.index') }}" class="menu-item {{ request()->routeIs('pay.*') ? 'active' : '' }}">
-                <span>Pay</span>
+                <span>Calculations</span>
+            </a>
+           
+            <a href="{{ route('products.index') }}" class="menu-item {{ request()->routeIs('products.*') ? 'active' : '' }}">
+                <span>Products</span>
             </a>
             <a href="{{ route('ledger.index') }}" class="menu-item {{ request()->routeIs('ledger.*') ? 'active' : '' }}">
                 <span>Ledger</span>
+            </a>
+            <a href="{{ route('settings.index') }}" class="menu-item {{ request()->routeIs('settings.*') ? 'active' : '' }}">
+                <span>Settings</span>
             </a>
         </nav>
 

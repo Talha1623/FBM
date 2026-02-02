@@ -1,7 +1,7 @@
 @extends('layouts.sidebar')
 
-@section('title', 'Pay')
-@section('page-title', 'Pay')
+@section('title', 'Calculations')
+@section('page-title', 'Calculations')
 
 @section('content')
 <style>
@@ -273,52 +273,59 @@
 
     .action-buttons {
         display: flex;
-        gap: 8px;
+        gap: 4px;
         align-items: center;
     }
 
     .btn-action {
-        padding: 6px 12px;
+        padding: 6px;
         border: none;
         border-radius: 6px;
-        font-size: 12px;
-        font-weight: 600;
+        font-size: 18px;
+        font-weight: normal;
         cursor: pointer;
         transition: all 0.3s;
         text-decoration: none;
         display: inline-flex;
         align-items: center;
-        gap: 4px;
+        justify-content: center;
+        background: transparent;
+        color: #666;
+    }
+
+    .btn-action:hover {
+        background: #f3f4f6;
+        transform: translateY(-1px);
     }
 
     .btn-edit {
-        background: #10b981;
-        color: white;
+        background: transparent;
+        color: #10b981;
     }
 
     .btn-edit:hover {
-        background: #059669;
-        transform: translateY(-1px);
+        background: #f0fdf4;
+        color: #059669;
     }
 
     .btn-delete {
-        background: #ef4444;
-        color: white;
+        background: transparent;
+        color: #ef4444;
     }
 
     .btn-delete:hover {
-        background: #dc2626;
-        transform: translateY(-1px);
+        background: #fef2f2;
+        color: #dc2626;
     }
 
     .btn-print {
-        background: #3b82f6;
-        color: white;
+        background: transparent;
+        color: #3b82f6;
     }
 
     .btn-print:hover {
-        background: #2563eb;
-        transform: translateY(-1px);
+        background: #eff6ff;
+        color: #2563eb;
     }
 
     .empty-state {
@@ -467,6 +474,22 @@
         display: flex;
         justify-content: flex-end;
         gap: 12px;
+        background: white;
+        border-radius: 0 0 12px 12px;
+    }
+    
+    .modal-content form {
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .modal-content form .modal-body {
+        flex: 1;
+        overflow-y: auto;
+    }
+    
+    .modal-content form .modal-footer {
+        flex-shrink: 0;
     }
 
     .btn-cancel {
@@ -524,12 +547,12 @@
 <div>
     <div class="pay-header">
         <div>
-            <h2 style="color: #333; font-size: 24px; margin: 0;">Payment Management</h2>
+            <h2 style="color: #333; font-size: 24px; margin: 0;">Calculations</h2>
             <p style="color: #666; font-size: 14px; margin-top: 5px;">Manage employee payments and salary transactions</p>
         </div>
         <button class="btn-add-payment" onclick="openModal()">
             <span>+</span>
-            <span>Add Payment</span>
+            <span>Add New</span>
         </button>
     </div>
 
@@ -590,6 +613,12 @@
         </form>
     </div>
 
+    @if(session('success'))
+        <div style="background: #d1fae5; color: #065f46; padding: 15px 20px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #6ee7b7;">
+            ✅ {{ session('success') }}
+        </div>
+    @endif
+
     @if(session('error'))
         <div style="background: #fee2e2; color: #991b1b; padding: 15px 20px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #fca5a5;">
             {{ session('error') }}
@@ -606,12 +635,13 @@
                     <tr>
                         <th style="width: 60px; text-align: center;">S.No</th>
                         <th>Employee</th>
+                        <th>Type</th>
                         <th>Amount</th>
                         <th>Payment Date</th>
+                        <th>Details</th>
                         <th>Method</th>
-                        <th>Reference</th>
                         <th>Status</th>
-                        <th style="width: 120px; text-align: center;">Actions</th>
+                        <th style="width: 150px; text-align: center;">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -619,10 +649,48 @@
                         <tr>
                             <td style="text-align: center; color: #666;">{{ $index + 1 }}</td>
                             <td><strong>{{ $payment->employee->name }}</strong><br><small style="color: #999;">{{ $payment->employee->email }}</small></td>
+                            <td>
+                                @if($payment->payment_type === 'daily')
+                                    <span style="background: #dbeafe; color: #1e40af; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">Daily</span>
+                                @else
+                                    <span style="background: #fef3c7; color: #92400e; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">Monthly</span>
+                                @endif
+                            </td>
                             <td><strong style="color: #10b981;">Rs. {{ number_format($payment->amount, 2) }}</strong></td>
                             <td>{{ $payment->payment_date->format('d M Y') }}</td>
+                            <td>
+                                @if($payment->products_json && is_array($payment->products_json) && count($payment->products_json) > 0)
+                                    @foreach($payment->products_json as $productItem)
+                                        <small style="color: #666; display: block; margin-bottom: 3px;">
+                                            <strong>{{ $productItem['product_name'] ?? 'Product' }}</strong> 
+                                            ({{ number_format($productItem['quantity'] ?? 0, 2) }} {{ $productItem['product_unit'] ?? '' }}) 
+                                            - Rs. {{ number_format($productItem['amount'] ?? 0, 2) }}
+                                        </small>
+                                    @endforeach
+                                @elseif($payment->product)
+                                    <small style="color: #666;">
+                                        <strong>{{ $payment->product->name }}</strong> 
+                                        ({{ number_format($payment->quantity ?? 0, 2) }} {{ $payment->product->unit ?? '' }}) 
+                                        - Rs. {{ number_format($payment->amount ?? 0, 2) }}
+                                    </small>
+                                @elseif($payment->payment_type === 'daily')
+                                    @if($payment->from_date && $payment->to_date)
+                                        <small style="color: #666;">{{ \Carbon\Carbon::parse($payment->from_date)->format('d M') }} - {{ \Carbon\Carbon::parse($payment->to_date)->format('d M Y') }}</small><br>
+                                    @endif
+                                    @if($payment->days_worked)
+                                        <small style="color: #666;"><strong>{{ $payment->days_worked }}</strong> day(s)</small>
+                                        @if($payment->daily_rate)
+                                            <br><small style="color: #999;">@ Rs. {{ number_format($payment->daily_rate, 2) }}/day</small>
+                                        @endif
+                                    @endif
+                                @else
+                                    <small style="color: #999;">Monthly Salary</small>
+                                @endif
+                                @if($payment->reference_number)
+                                    <br><small style="color: #999;">Ref: {{ $payment->reference_number }}</small>
+                                @endif
+                            </td>
                             <td>{{ $payment->payment_method ?? 'N/A' }}</td>
-                            <td>{{ $payment->reference_number ?? 'N/A' }}</td>
                             <td>
                                 <span class="status-badge status-{{ $payment->status }}">
                                     {{ ucfirst($payment->status) }}
@@ -631,16 +699,16 @@
                             <td>
                                 <div class="action-buttons">
                                     <a href="{{ route('pay.print', $payment) }}" target="_blank" class="btn-action btn-print" title="Print">
-                                        🖨️ Print
+                                        🖨️
                                     </a>
                                     <a href="{{ route('pay.edit', $payment) }}" class="btn-action btn-edit" title="Edit">
-                                        ✏️ Edit
+                                        ✏️
                                     </a>
                                     <form action="{{ route('pay.destroy', $payment) }}" method="POST" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete this payment?');">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn-action btn-delete" title="Delete">
-                                            🗑️ Delete
+                                            🗑️
                                         </button>
                                     </form>
                                 </div>
@@ -673,7 +741,7 @@
 <div class="modal-overlay" id="paymentModal" onclick="closeModalOnOverlay(event)">
     <div class="modal-content" onclick="event.stopPropagation()">
         <div class="modal-header">
-            <h2 id="modalTitle">Add Payment</h2>
+            <h2 id="modalTitle">Add New</h2>
             <button class="modal-close" onclick="closeModal()">&times;</button>
         </div>
         <form method="POST" action="{{ route('pay.store') }}" id="paymentForm">
@@ -682,42 +750,73 @@
             <div class="modal-body">
                 <div class="form-group">
                     <label for="employee_id">Employee <span style="color: #ef4444;">*</span></label>
-                    <select id="employee_id" name="employee_id" required onchange="checkExistingPayment()">
+                    <select id="employee_id" name="employee_id" required>
                         <option value="">Select Employee</option>
                         @foreach($employees as $employee)
                             <option value="{{ $employee->id }}" 
-                                data-has-payment="{{ in_array($employee->id, $employeesWithPayment) ? '1' : '0' }}">
+                                data-salary="{{ $employee->salary ?? 0 }}"
+                                data-daily-rate="{{ $employee->daily_rate ?? 0 }}">
                                 {{ $employee->name }} ({{ $employee->email }})
-                                @if(in_array($employee->id, $employeesWithPayment))
-                                    - Already Paid
-                                @endif
                             </option>
                         @endforeach
                     </select>
-                    <div id="payment-warning" style="display: none; margin-top: 10px; padding: 10px; background: #fef3c7; border: 1px solid #fbbf24; border-radius: 6px; color: #92400e; font-size: 13px;">
-                        ⚠️ This employee already has a payment for {{ now()->format('F Y') }}. Please edit the existing payment instead.
+                    <div id="employee-info" style="margin-top: 8px; font-size: 13px; color: #666; display: none;">
+                        <span id="employee-salary-info"></span>
+                        <span id="employee-daily-rate-info"></span>
                     </div>
                     @error('employee_id')
                         <div class="error">{{ $message }}</div>
                     @enderror
                 </div>
 
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="amount">Amount (Rs.) <span style="color: #ef4444;">*</span></label>
-                        <input type="number" id="amount" name="amount" step="0.01" min="0.01" required placeholder="50000">
-                        @error('amount')
-                            <div class="error">{{ $message }}</div>
-                        @enderror
+                <div class="form-group">
+                    <label>Products <span style="color: #ef4444;">*</span></label>
+                    <div id="products-checkbox-container" style="max-height: 200px; overflow-y: auto; border: 1px solid #ddd; border-radius: 6px; padding: 10px; background: #f9fafb;">
+                        @foreach($products as $product)
+                            <div style="display: flex; align-items: center; padding: 8px; margin-bottom: 5px; background: white; border-radius: 4px;">
+                                <input type="checkbox" 
+                                    id="product_{{ $product->id }}" 
+                                    name="products[]" 
+                                    value="{{ $product->id }}"
+                                    data-price="{{ $product->price ?? 0 }}"
+                                    data-unit="{{ $product->unit ?? '' }}"
+                                    data-name="{{ $product->name }}"
+                                    data-s-no="{{ $product->s_no ?? '' }}"
+                                    onchange="toggleProductCalculation({{ $product->id }})"
+                                    style="margin-right: 10px; width: 18px; height: 18px; cursor: pointer;">
+                                <label for="product_{{ $product->id }}" style="margin: 0; cursor: pointer; flex: 1; font-weight: 500;">
+                                    {{ $product->s_no ? $product->s_no . '. ' : '' }}{{ $product->name }} 
+                                    {{ $product->unit ? '(' . $product->unit . ')' : '' }} 
+                                    {{ $product->price ? '- Rs. ' . number_format($product->price, 2) : '' }}
+                                </label>
+                            </div>
+                        @endforeach
                     </div>
+                    <div id="product-selection-error" style="color: #ef4444; font-size: 12px; margin-top: 5px; display: none;">Please select at least one product</div>
+                    @error('products')
+                        <div class="error">{{ $message }}</div>
+                    @enderror
+                </div>
 
-                    <div class="form-group">
-                        <label for="payment_date">Payment Date <span style="color: #ef4444;">*</span></label>
-                        <input type="date" id="payment_date" name="payment_date" required>
-                        @error('payment_date')
-                            <div class="error">{{ $message }}</div>
-                        @enderror
+                <!-- Selected Products Calculation Section -->
+                <div id="selected-products-section" style="display: none; margin-top: 20px; padding-top: 20px; border-top: 2px solid #e5e7eb;">
+                    <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 15px; color: #333;">Selected Products Calculation</h3>
+                    <div id="products-calculation-container"></div>
+                    <div style="margin-top: 15px; padding: 12px; background: #f0f9ff; border-radius: 6px; border: 1px solid #bae6fd;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <strong style="font-size: 16px; color: #1e40af;">Total Amount:</strong>
+                            <strong style="font-size: 18px; color: #1e40af;" id="total-amount-display">Rs. 0.00</strong>
+                        </div>
                     </div>
+                    <input type="hidden" id="total_amount" name="total_amount" value="0">
+                </div>
+
+                <div class="form-group">
+                    <label for="payment_date">Payment Date <span style="color: #ef4444;">*</span></label>
+                    <input type="date" id="payment_date" name="payment_date" required>
+                    @error('payment_date')
+                        <div class="error">{{ $message }}</div>
+                    @enderror
                 </div>
 
                 <div class="form-row">
@@ -766,7 +865,7 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn-cancel" onclick="closeModal()">Cancel</button>
-                <button type="submit" class="btn-submit">Add Payment</button>
+                <button type="submit" class="btn-submit">Save and Close</button>
             </div>
         </form>
     </div>
@@ -776,17 +875,32 @@
     function openModal() {
         document.getElementById('paymentModal').classList.add('active');
         document.body.style.overflow = 'hidden';
-        document.getElementById('modalTitle').textContent = 'Add Payment';
+        document.getElementById('modalTitle').textContent = 'Add New';
         document.getElementById('formMethod').value = 'POST';
+        // Reset selected products
+        selectedProducts = {};
+        const calculationContainer = document.getElementById('products-calculation-container');
+        if (calculationContainer) calculationContainer.innerHTML = '';
+        const selectedSection = document.getElementById('selected-products-section');
+        if (selectedSection) selectedSection.style.display = 'none';
+        // Uncheck all product checkboxes
+        document.querySelectorAll('input[name="products[]"]').forEach(cb => cb.checked = false);
         document.getElementById('paymentForm').action = '{{ route('pay.store') }}';
         document.getElementById('paymentForm').reset();
-        document.getElementById('payment-warning').style.display = 'none';
     }
 
     function closeModal() {
         document.getElementById('paymentModal').classList.remove('active');
         document.body.style.overflow = 'auto';
         document.getElementById('paymentForm').reset();
+        // Reset selected products
+        selectedProducts = {};
+        const calculationContainer = document.getElementById('products-calculation-container');
+        if (calculationContainer) calculationContainer.innerHTML = '';
+        const selectedSection = document.getElementById('selected-products-section');
+        if (selectedSection) selectedSection.style.display = 'none';
+        // Uncheck all product checkboxes
+        document.querySelectorAll('input[name="products[]"]').forEach(cb => cb.checked = false);
     }
 
     function closeModalOnOverlay(event) {
@@ -795,18 +909,153 @@
         }
     }
 
-    function checkExistingPayment() {
+    // Employee data storage
+    const employeeData = @json($employees->keyBy('id')->map(function($emp) {
+        return [
+            'salary' => $emp->salary ?? 0,
+            'daily_rate' => $emp->daily_rate ?? 0
+        ];
+    }));
+
+    function loadEmployeeData() {
         const employeeSelect = document.getElementById('employee_id');
-        const selectedOption = employeeSelect.options[employeeSelect.selectedIndex];
-        const hasPayment = selectedOption.getAttribute('data-has-payment') === '1';
-        const warningDiv = document.getElementById('payment-warning');
+        const employeeId = employeeSelect.value;
+        const infoDiv = document.getElementById('employee-info');
+        const salaryInfo = document.getElementById('employee-salary-info');
+        const dailyRateInfo = document.getElementById('employee-daily-rate-info');
+        const paymentTypeSelect = document.getElementById('payment_type');
+        const amountInput = document.getElementById('amount');
         
-        if (hasPayment && employeeSelect.value) {
-            warningDiv.style.display = 'block';
+        if (employeeId && employeeData[employeeId]) {
+            const data = employeeData[employeeId];
+            infoDiv.style.display = 'block';
+            
+            // Auto-detect payment type based on employee data
+            // Priority: If employee has monthly salary, use monthly. If only daily_rate, use daily.
+            if (data.salary > 0) {
+                // Employee has monthly salary - automatically set to monthly payment
+                paymentTypeSelect.value = 'monthly';
+                amountInput.value = data.salary;
+                togglePaymentType();
+                
+                salaryInfo.textContent = `Monthly Salary: Rs. ${parseFloat(data.salary).toLocaleString()} | `;
+                
+                if (data.daily_rate > 0) {
+                    dailyRateInfo.textContent = `Daily Rate: Rs. ${parseFloat(data.daily_rate).toLocaleString()}`;
+                } else {
+                    dailyRateInfo.textContent = `(Daily Rate: Rs. ${(parseFloat(data.salary) / 30).toFixed(2)})`;
+                }
+            } else if (data.daily_rate > 0) {
+                // Employee has only daily rate (no monthly salary) - automatically set to daily payment
+                paymentTypeSelect.value = 'daily';
+                togglePaymentType();
+                
+                document.getElementById('daily_rate_input').value = data.daily_rate;
+                
+                salaryInfo.textContent = '';
+                dailyRateInfo.textContent = `Daily Rate: Rs. ${parseFloat(data.daily_rate).toLocaleString()}`;
+            } else {
+                // No salary or daily rate set - default to monthly
+                paymentTypeSelect.value = 'monthly';
+                togglePaymentType();
+                
+                salaryInfo.textContent = '';
+                dailyRateInfo.textContent = 'Salary & Daily Rate: Not Set';
+            }
         } else {
-            warningDiv.style.display = 'none';
+            infoDiv.style.display = 'none';
+            // Reset to monthly if no employee selected
+            paymentTypeSelect.value = 'monthly';
+            togglePaymentType();
+        }
+        
+        calculateDailyAmount();
+    }
+
+    function togglePaymentType() {
+        const paymentType = document.getElementById('payment_type').value;
+        const dailyFields = document.getElementById('daily-payment-fields');
+        const amountInput = document.getElementById('amount');
+        const employeeSelect = document.getElementById('employee_id');
+        
+        if (paymentType === 'daily') {
+            dailyFields.style.display = 'block';
+            // Load daily rate data without changing payment type
+            const employeeId = employeeSelect.value;
+            if (employeeId && employeeData[employeeId]) {
+                const data = employeeData[employeeId];
+                const dailyRateInput = document.getElementById('daily_rate_input');
+                const infoDiv = document.getElementById('employee-info');
+                const dailyRateInfo = document.getElementById('employee-daily-rate-info');
+                
+                if (data.daily_rate > 0) {
+                    dailyRateInput.value = data.daily_rate;
+                    dailyRateInfo.textContent = `Daily Rate: Rs. ${parseFloat(data.daily_rate).toLocaleString()}`;
+                } else if (data.salary > 0) {
+                    const calculatedRate = (parseFloat(data.salary) / 30).toFixed(2);
+                    dailyRateInput.value = calculatedRate;
+                    dailyRateInfo.textContent = `(Daily Rate: Rs. ${calculatedRate})`;
+                }
+                infoDiv.style.display = 'block';
+            }
+            calculateDailyAmount();
+        } else {
+            dailyFields.style.display = 'none';
+            // Reset daily fields
+            document.getElementById('days_worked').value = '';
+            document.getElementById('from_date').value = '';
+            document.getElementById('to_date').value = '';
+            
+            // Set monthly salary if employee selected
+            if (employeeSelect.value && employeeData[employeeSelect.value]) {
+                const salary = employeeData[employeeSelect.value].salary;
+                if (salary > 0) {
+                    amountInput.value = salary;
+                }
+            }
         }
     }
+
+    function calculateDailyAmount() {
+        const paymentType = document.getElementById('payment_type').value;
+        
+        if (paymentType !== 'daily') {
+            return;
+        }
+        
+        const daysWorkedInput = document.getElementById('days_worked');
+        const fromDateInput = document.getElementById('from_date');
+        const toDateInput = document.getElementById('to_date');
+        const dailyRateInput = document.getElementById('daily_rate_input');
+        const amountInput = document.getElementById('amount');
+        
+        let days = 0;
+        
+        // Calculate days from date range if both dates are provided
+        if (fromDateInput.value && toDateInput.value) {
+            const fromDate = new Date(fromDateInput.value);
+            const toDate = new Date(toDateInput.value);
+            
+            if (toDate >= fromDate) {
+                const diffTime = Math.abs(toDate - fromDate);
+                days = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1; // +1 to include both dates
+                daysWorkedInput.value = days;
+            }
+        } else if (daysWorkedInput.value) {
+            days = parseInt(daysWorkedInput.value) || 0;
+        }
+        
+        const dailyRate = parseFloat(dailyRateInput.value) || 0;
+        
+        if (days > 0 && dailyRate > 0) {
+            const totalAmount = days * dailyRate;
+            amountInput.value = totalAmount.toFixed(2);
+        } else if (days > 0) {
+            amountInput.value = '';
+        }
+    }
+
+    // Duplicate check removed - allow payments anytime
 
     // Close modal on Escape key
     document.addEventListener('keydown', function(event) {
@@ -821,6 +1070,198 @@
         const paymentDateInput = document.getElementById('payment_date');
         if (paymentDateInput && !paymentDateInput.value) {
             paymentDateInput.value = today;
+        }
+        
+        // Initialize payment type
+        togglePaymentType();
+    });
+
+    // Product data storage
+    @php
+        $productDataArray = [];
+        foreach($products as $product) {
+            $productDataArray[$product->id] = [
+                's_no' => $product->s_no ?? null,
+                'name' => $product->name,
+                'price' => $product->price ?? 0,
+                'unit' => $product->unit ?? ''
+            ];
+        }
+    @endphp
+    const productData = @json($productDataArray) ?? {};
+
+    // Store selected products and their calculations
+    let selectedProducts = {};
+
+    function toggleProductCalculation(productId) {
+        const checkbox = document.getElementById('product_' + productId);
+        const productSection = document.getElementById('selected-products-section');
+        const calculationContainer = document.getElementById('products-calculation-container');
+        
+        if (checkbox.checked) {
+            // Add product calculation section
+            if (!selectedProducts[productId]) {
+                const product = productData[productId];
+                const productDiv = document.createElement('div');
+                productDiv.id = 'product-calc-' + productId;
+                productDiv.className = 'product-calculation-item';
+                productDiv.style.cssText = 'margin-bottom: 15px; padding: 15px; background: white; border: 1px solid #e5e7eb; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);';
+                
+                // Format price outside template literal to avoid curly brace issues
+                const formattedPrice = parseFloat(product.price || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                const productName = (product.s_no ? product.s_no + '. ' : '') + product.name;
+                const productUnit = product.unit || 'N/A';
+                
+                // Build HTML using string concatenation to avoid bracket issues in template literals
+                const quantityId = 'quantity_' + productId;
+                const amountId = 'amount_' + productId;
+                const quantityName = 'quantities[' + productId + ']';
+                const amountName = 'amounts[' + productId + ']';
+                
+                productDiv.innerHTML = 
+                    '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">' +
+                        '<div>' +
+                            '<strong style="font-size: 15px; color: #1f2937;">' + productName + '</strong>' +
+                            '<span style="color: #6b7280; font-size: 13px; margin-left: 8px;">(' + productUnit + ')</span>' +
+                        '</div>' +
+                        '<span style="color: #059669; font-weight: 600;">Price: Rs. ' + formattedPrice + '</span>' +
+                    '</div>' +
+                    '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">' +
+                        '<div>' +
+                            '<label style="display: block; font-size: 13px; font-weight: 500; color: #374151; margin-bottom: 5px;">Quantity <span style="color: #ef4444;">*</span></label>' +
+                            '<input type="number" ' +
+                                'id="' + quantityId + '" ' +
+                                'name="' + quantityName + '" ' +
+                                'step="0.0001" ' +
+                                'required ' +
+                                'placeholder="Enter quantity" ' +
+                                'onchange="calculateProductAmount(' + productId + ')" ' +
+                                'style="width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px;">' +
+                        '</div>' +
+                        '<div>' +
+                            '<label style="display: block; font-size: 13px; font-weight: 500; color: #374151; margin-bottom: 5px;">Amount (Rs.)</label>' +
+                            '<input type="number" ' +
+                                'id="' + amountId + '" ' +
+                                'name="' + amountName + '" ' +
+                                'step="0.01" ' +
+                                'min="0" ' +
+                                'readonly ' +
+                                'placeholder="Auto-calculated" ' +
+                                'style="width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; background: #f9fafb;">' +
+                        '</div>' +
+                    '</div>';
+                
+                calculationContainer.appendChild(productDiv);
+                selectedProducts[productId] = {
+                    price: parseFloat(product.price || 0),
+                    quantity: 0,
+                    amount: 0
+                };
+            }
+            productSection.style.display = 'block';
+        } else {
+            // Remove product calculation section
+            const productDiv = document.getElementById('product-calc-' + productId);
+            if (productDiv) {
+                productDiv.remove();
+            }
+            delete selectedProducts[productId];
+            
+            // Hide section if no products selected
+            const checkedBoxes = document.querySelectorAll('input[name="products[]"]:checked');
+            if (checkedBoxes.length === 0) {
+                productSection.style.display = 'none';
+            }
+            
+            updateTotalAmount();
+        }
+        
+        // Validate at least one product is selected
+        validateProductSelection();
+    }
+
+    function calculateProductAmount(productId) {
+        const quantityInput = document.getElementById('quantity_' + productId);
+        const amountInput = document.getElementById('amount_' + productId);
+        
+        if (!quantityInput || !amountInput) return;
+        
+        const quantity = parseFloat(quantityInput.value) || 0;
+        const product = selectedProducts[productId];
+        
+        if (product && quantity > 0) {
+            const amount = quantity * product.price;
+            amountInput.value = amount.toFixed(4);
+            product.quantity = quantity;
+            product.amount = amount;
+        } else {
+            amountInput.value = '0.0000';
+            if (product) {
+                product.quantity = 0;
+                product.amount = 0;
+            }
+        }
+        
+        updateTotalAmount();
+    }
+
+    function updateTotalAmount() {
+        let total = 0;
+        for (const productId in selectedProducts) {
+            total += selectedProducts[productId].amount || 0;
+        }
+        
+        const totalAmountDisplay = document.getElementById('total-amount-display');
+        const totalAmountInput = document.getElementById('total_amount');
+        
+        if (totalAmountDisplay) {
+            totalAmountDisplay.textContent = 'Rs. ' + total.toLocaleString('en-US', {minimumFractionDigits: 4, maximumFractionDigits: 4});
+        }
+        if (totalAmountInput) {
+            totalAmountInput.value = total.toFixed(4);
+        }
+    }
+
+    function validateProductSelection() {
+        const checkedBoxes = document.querySelectorAll('input[name="products[]"]:checked');
+        const errorDiv = document.getElementById('product-selection-error');
+        
+        if (checkedBoxes.length === 0) {
+            if (errorDiv) errorDiv.style.display = 'block';
+        } else {
+            if (errorDiv) errorDiv.style.display = 'none';
+        }
+    }
+
+    // Form submission validation
+    document.addEventListener('DOMContentLoaded', function() {
+        const form = document.getElementById('paymentForm');
+        if (form) {
+            form.addEventListener('submit', function(e) {
+                const checkedBoxes = document.querySelectorAll('input[name="products[]"]:checked');
+                if (checkedBoxes.length === 0) {
+                    e.preventDefault();
+                    alert('Please select at least one product!');
+                    document.getElementById('product-selection-error').style.display = 'block';
+                    return false;
+                }
+                
+                // Validate all selected products have quantity
+                let allValid = true;
+                checkedBoxes.forEach(checkbox => {
+                    const productId = checkbox.value;
+                    const quantityInput = document.getElementById('quantity_' + productId);
+                    if (!quantityInput || !quantityInput.value || parseFloat(quantityInput.value) <= 0) {
+                        allValid = false;
+                    }
+                });
+                
+                if (!allValid) {
+                    e.preventDefault();
+                    alert('Please enter quantity for all selected products!');
+                    return false;
+                }
+            });
         }
     });
 

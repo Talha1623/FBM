@@ -247,6 +247,14 @@
         .recent-section {
             grid-template-columns: 1fr;
         }
+
+        .charts-grid {
+            grid-template-columns: 1fr !important;
+        }
+
+        .chart-card {
+            padding: 20px !important;
+        }
     }
 </style>
 
@@ -269,17 +277,46 @@
             <div class="stat-card-value">Rs. {{ number_format($totalPaid, 0) }}</div>
             <div class="stat-card-label">Total Paid</div>
         </div>
-        <div class="stat-card card-income">
-            <div class="stat-card-value">Rs. {{ number_format($totalIncome, 0) }}</div>
-            <div class="stat-card-label">Total Income</div>
+        <div class="stat-card card-paid">
+            <div class="stat-card-value">Rs. {{ number_format($thisMonthPayments, 0) }}</div>
+            <div class="stat-card-label">This Month Paid</div>
         </div>
-        <div class="stat-card card-expense">
-            <div class="stat-card-value">Rs. {{ number_format($totalExpense, 0) }}</div>
-            <div class="stat-card-label">Total Expense</div>
+        <div class="stat-card card-payments">
+            <div class="stat-card-value">{{ $pendingPayments }}</div>
+            <div class="stat-card-label">Pending Payments</div>
         </div>
-        <div class="stat-card card-balance">
-            <div class="stat-card-value">Rs. {{ number_format($balance, 0) }}</div>
-            <div class="stat-card-label">Balance</div>
+        <div class="stat-card card-active">
+            <div class="stat-card-value">{{ $totalLedgerEntries }}</div>
+            <div class="stat-card-label">Ledger Entries</div>
+        </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="charts-section" style="margin-top: 40px; margin-bottom: 40px;">
+        <div class="charts-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 25px;">
+            <!-- Monthly Payments Chart -->
+            <div class="chart-card" style="background: white; border-radius: 12px; padding: 25px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);">
+                <h3 style="color: #333; font-size: 18px; font-weight: 600; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #f3f4f6;">Monthly Payments Trend</h3>
+                <canvas id="monthlyPaymentsChart" style="max-height: 300px;"></canvas>
+            </div>
+
+            <!-- Employee Status Distribution -->
+            <div class="chart-card" style="background: white; border-radius: 12px; padding: 25px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);">
+                <h3 style="color: #333; font-size: 18px; font-weight: 600; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #f3f4f6;">Employee Status</h3>
+                <canvas id="employeeStatusChart" style="max-height: 300px;"></canvas>
+            </div>
+
+            <!-- Payment Status Distribution -->
+            <div class="chart-card" style="background: white; border-radius: 12px; padding: 25px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);">
+                <h3 style="color: #333; font-size: 18px; font-weight: 600; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #f3f4f6;">Payment Status</h3>
+                <canvas id="paymentStatusChart" style="max-height: 300px;"></canvas>
+            </div>
+
+            <!-- Top Employees Chart -->
+            <div class="chart-card" style="background: white; border-radius: 12px; padding: 25px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);">
+                <h3 style="color: #333; font-size: 18px; font-weight: 600; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #f3f4f6;">Top Employees (Last 30 Days)</h3>
+                <canvas id="topEmployeesChart" style="max-height: 300px;"></canvas>
+            </div>
         </div>
     </div>
 
@@ -369,4 +406,185 @@
         </div>
     </div>
 </div>
+
+<!-- Chart.js Library -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<script>
+    // Monthly Payments Trend Chart
+    const monthlyPaymentsCtx = document.getElementById('monthlyPaymentsChart');
+    if (monthlyPaymentsCtx) {
+        new Chart(monthlyPaymentsCtx, {
+            type: 'line',
+            data: {
+                labels: @json($monthlyLabels),
+                datasets: [{
+                    label: 'Payment Amount (Rs.)',
+                    data: @json($monthlyPayments),
+                    borderColor: '#45c8f4',
+                    backgroundColor: 'rgba(69, 200, 244, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 5,
+                    pointHoverRadius: 7,
+                    pointBackgroundColor: '#45c8f4',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top',
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return 'Rs. ' + context.parsed.y.toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return 'Rs. ' + value.toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Employee Status Distribution Chart
+    const employeeStatusCtx = document.getElementById('employeeStatusChart');
+    if (employeeStatusCtx) {
+        new Chart(employeeStatusCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Active', 'Inactive'],
+                datasets: [{
+                    data: [{{ $employeeStatusData['active'] }}, {{ $employeeStatusData['inactive'] }}],
+                    backgroundColor: ['#45c8f4', '#211955'],
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const label = context.label || '';
+                                const value = context.parsed || 0;
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percentage = ((value / total) * 100).toFixed(1);
+                                return label + ': ' + value + ' (' + percentage + '%)';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Payment Status Distribution Chart
+    const paymentStatusCtx = document.getElementById('paymentStatusChart');
+    if (paymentStatusCtx) {
+        new Chart(paymentStatusCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Completed', 'Pending', 'Cancelled'],
+                datasets: [{
+                    data: [{{ $paymentStatusData['completed'] }}, {{ $paymentStatusData['pending'] }}, {{ $paymentStatusData['cancelled'] }}],
+                    backgroundColor: ['#211955', '#f59e0b', '#ef4444'],
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const label = context.label || '';
+                                const value = context.parsed || 0;
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                                return label + ': ' + value + ' (' + percentage + '%)';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Top Employees Chart
+    const topEmployeesCtx = document.getElementById('topEmployeesChart');
+    if (topEmployeesCtx) {
+        const topEmployeesData = @json($topEmployees);
+        const employeeNames = topEmployeesData.map(item => item.employee ? item.employee.name : 'N/A');
+        const employeeAmounts = topEmployeesData.map(item => parseFloat(item.total_amount || 0));
+
+        new Chart(topEmployeesCtx, {
+            type: 'bar',
+            data: {
+                labels: employeeNames,
+                datasets: [{
+                    label: 'Payment Amount (Rs.)',
+                    data: employeeAmounts,
+                    backgroundColor: '#45c8f4',
+                    borderColor: '#211955',
+                    borderWidth: 2,
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                indexAxis: 'y',
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return 'Rs. ' + context.parsed.x.toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return 'Rs. ' + value.toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+</script>
 @endsection

@@ -55,15 +55,22 @@
         }
 
         .company-name {
-            font-size: 18px;
+            font-size: 20px;
             font-weight: bold;
-            margin-bottom: 5px;
+            margin-bottom: 8px;
+            color: #003471;
             text-transform: uppercase;
         }
 
-        .company-address {
-            font-size: 10px;
-            margin-bottom: 5px;
+        .company-info {
+            font-size: 11px;
+            color: #666;
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+
+        .company-info div {
+            margin: 3px 0;
         }
 
         .receipt-title {
@@ -174,12 +181,29 @@
 
     <div class="receipt-header">
         <div class="logo-container">
-            <img src="{{ asset('images/WhatsApp Image 2026-01-05 at 2.18.52 PM.jpeg') }}" alt="FBM Logo" class="logo-img">
+            @php
+                $logoPath = \App\Models\Setting::get('logo_path', 'images/WhatsApp Image 2026-01-05 at 2.18.52 PM.jpeg');
+                $logoUrl = str_starts_with($logoPath, 'storage/') ? asset('storage/' . str_replace('storage/', '', $logoPath)) : (str_starts_with($logoPath, 'logos/') ? asset('storage/' . $logoPath) : asset($logoPath));
+                $companyName = \App\Models\Setting::get('company_name', 'Payment Receipt');
+                $companyEmail = \App\Models\Setting::get('company_email', '');
+                $companyPhone = \App\Models\Setting::get('company_phone', '');
+                $companyAddress = \App\Models\Setting::get('company_address', '');
+            @endphp
+            <img src="{{ $logoUrl }}" alt="Company Logo" class="logo-img">
         </div>
-        <div class="company-address">Payment Receipt</div>
+        <div class="company-name">{{ $companyName }}</div>
+        <div class="company-info">
+            @if($companyEmail)
+                <div>Email: {{ $companyEmail }}</div>
+            @endif
+            @if($companyPhone)
+                <div>Phone: {{ $companyPhone }}</div>
+            @endif
+            @if($companyAddress)
+                <div>Address: {{ $companyAddress }}</div>
+            @endif
+        </div>
     </div>
-
-    <div class="receipt-title">Salary Payment Receipt</div>
 
     <div class="receipt-info">
         <div class="info-row">
@@ -219,9 +243,39 @@
 
     <div class="divider"></div>
 
+    <!-- Products List -->
+    <div class="payment-details">
+        <div style="margin-bottom: 10px; font-weight: bold; text-transform: uppercase; font-size: 12px;">Products & Calculations</div>
+        
+        @if(!empty($productsData) && is_array($productsData) && count($productsData) > 0)
+            @foreach($productsData as $index => $productItem)
+                <div style="margin-bottom: 12px; padding: 8px; border: 1px dashed #ccc; border-radius: 4px;">
+                    <div class="detail-row" style="font-weight: bold; margin-bottom: 4px;">
+                        <span>{{ $index + 1 }}. {{ $productItem['product_name'] ?? 'Product' }}</span>
+                    </div>
+                    <div class="detail-row" style="font-size: 10px; margin-bottom: 2px;">
+                        <span>Unit: {{ $productItem['product_unit'] ?? 'N/A' }}</span>
+                        <span>Price: Rs. {{ number_format($productItem['product_price'] ?? 0, 2) }}</span>
+                    </div>
+                    <div class="detail-row" style="font-size: 10px; margin-bottom: 2px;">
+                        <span>Quantity: {{ number_format($productItem['quantity'] ?? 0, 2) }}</span>
+                    </div>
+                    <div class="detail-row" style="font-weight: bold; margin-top: 4px; border-top: 1px dashed #999; padding-top: 4px;">
+                        <span>Amount:</span>
+                        <span>Rs. {{ number_format($productItem['amount'] ?? 0, 2) }}</span>
+                    </div>
+                </div>
+            @endforeach
+        @else
+            <div style="padding: 8px; color: #666; font-size: 11px;">No products found</div>
+        @endif
+    </div>
+
+    <div class="divider"></div>
+
     <div class="amount-section">
-        <div class="amount-label">Amount Paid</div>
-        <div class="amount-value">Rs. {{ number_format($payment->amount, 2) }}</div>
+        <div class="amount-label">Total Amount Paid</div>
+        <div class="amount-value">Rs. {{ number_format($totalAmount, 2) }}</div>
     </div>
 
     <div class="payment-details">

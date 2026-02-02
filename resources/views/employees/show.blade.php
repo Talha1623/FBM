@@ -82,11 +82,6 @@
         </div>
 
         <div class="detail-card">
-            <div class="detail-label">Email</div>
-            <div class="detail-value">{{ $employee->email }}</div>
-        </div>
-
-        <div class="detail-card">
             <div class="detail-label">Phone</div>
             <div class="detail-value">{{ $employee->phone ?? 'N/A' }}</div>
         </div>

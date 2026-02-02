@@ -81,52 +81,59 @@
 
     .action-buttons {
         display: flex;
-        gap: 8px;
+        gap: 4px;
         align-items: center;
     }
 
     .btn-action {
-        padding: 6px 12px;
+        padding: 6px;
         border: none;
         border-radius: 6px;
-        font-size: 12px;
-        font-weight: 600;
+        font-size: 18px;
+        font-weight: normal;
         cursor: pointer;
         transition: all 0.3s;
         text-decoration: none;
         display: inline-flex;
         align-items: center;
-        gap: 4px;
+        justify-content: center;
+        background: transparent;
+        color: #666;
+    }
+
+    .btn-action:hover {
+        background: #f3f4f6;
+        transform: translateY(-1px);
     }
 
     .btn-view {
-        background: #3b82f6;
-        color: white;
+        background: transparent;
+        color: #3b82f6;
     }
 
     .btn-view:hover {
-        background: #2563eb;
-        transform: translateY(-1px);
+        background: #eff6ff;
+        color: #2563eb;
     }
 
     .btn-edit {
-        background: #10b981;
-        color: white;
+        background: transparent;
+        color: #10b981;
     }
 
     .btn-edit:hover {
-        background: #059669;
-        transform: translateY(-1px);
+        background: #f0fdf4;
+        color: #059669;
     }
 
     .btn-delete {
-        background: #ef4444;
-        color: white;
+        background: transparent;
+        color: #ef4444;
     }
 
     .btn-delete:hover {
-        background: #dc2626;
-        transform: translateY(-1px);
+        background: #fef2f2;
+        color: #dc2626;
     }
 
     .status-badge {
@@ -617,8 +624,8 @@
         }
 
         .btn-action {
-            padding: 4px 8px;
-            font-size: 10px;
+            padding: 6px;
+            font-size: 16px;
             min-width: auto;
             flex: 0 0 auto;
         }
@@ -713,7 +720,7 @@
                         type="text" 
                         name="search" 
                         class="search-input" 
-                        placeholder="Search by name, email, phone, CNIC, or position..."
+                        placeholder="Search by name, phone, CNIC, or position..."
                         value="{{ request('search') }}"
                     >
                 </div>
@@ -748,7 +755,6 @@
                     <tr>
                         <th style="width: 60px; text-align: center;">S.No</th>
                         <th>Name</th>
-                        <th>Email</th>
                         <th>Phone</th>
                         <th>CNIC / National ID</th>
                         <th>Position</th>
@@ -763,7 +769,6 @@
                         <tr>
                             <td style="text-align: center; color: #666;">{{ $index + 1 }}</td>
                             <td><strong>{{ $employee->name }}</strong></td>
-                            <td>{{ $employee->email }}</td>
                             <td>{{ $employee->phone ?? 'N/A' }}</td>
                             <td>{{ $employee->cnic ?? 'N/A' }}</td>
                             <td>{{ $employee->position ?? 'N/A' }}</td>
@@ -777,16 +782,16 @@
                             <td>
                                 <div class="action-buttons">
                                     <a href="{{ route('employees.show', $employee) }}" class="btn-action btn-view" title="View">
-                                        👁️ View
+                                        👁️
                                     </a>
                                     <a href="{{ route('employees.edit', $employee) }}" class="btn-action btn-edit" title="Edit">
-                                        ✏️ Edit
+                                        ✏️
                                     </a>
                                     <form action="{{ route('employees.destroy', $employee) }}" method="POST" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete this employee?');">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn-action btn-delete" title="Delete">
-                                            🗑️ Delete
+                                            🗑️
                                         </button>
                                     </form>
                                 </div>
@@ -833,22 +838,12 @@
                     @enderror
                 </div>
 
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="email">Email</label>
-                        <input type="email" id="email" name="email" value="{{ old('email') }}">
-                        @error('email')
-                            <div class="error">{{ $message }}</div>
-                        @enderror
-                    </div>
-
-                    <div class="form-group">
-                        <label for="phone">Phone</label>
-                        <input type="text" id="phone" name="phone" value="{{ old('phone') }}" placeholder="0300-1234567">
-                        @error('phone')
-                            <div class="error">{{ $message }}</div>
-                        @enderror
-                    </div>
+                <div class="form-group">
+                    <label for="phone">Phone</label>
+                    <input type="text" id="phone" name="phone" value="{{ old('phone') }}" placeholder="0300-1234567">
+                    @error('phone')
+                        <div class="error">{{ $message }}</div>
+                    @enderror
                 </div>
 
                 <div class="form-group">
@@ -869,9 +864,9 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="salary">Salary (Rs.)</label>
-                        <input type="number" id="salary" name="salary" value="{{ old('salary') }}" step="0.01" min="0" placeholder="50000">
-                        @error('salary')
+                        <label for="sections">Sections</label>
+                        <input type="text" id="sections" name="sections" value="{{ old('sections') }}" placeholder="e.g., Section A, Section B">
+                        @error('sections')
                             <div class="error">{{ $message }}</div>
                         @enderror
                     </div>
@@ -896,6 +891,18 @@
                             <div class="error">{{ $message }}</div>
                         @enderror
                     </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="shift">Shift</label>
+                    <select id="shift" name="shift">
+                        <option value="">Select Shift</option>
+                        <option value="day" {{ old('shift') == 'day' ? 'selected' : '' }}>Day Shift</option>
+                        <option value="night" {{ old('shift') == 'night' ? 'selected' : '' }}>Night Shift</option>
+                    </select>
+                    @error('shift')
+                        <div class="error">{{ $message }}</div>
+                    @enderror
                 </div>
 
                 <div class="form-group">

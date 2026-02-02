@@ -26,10 +26,7 @@ class LedgerController extends Controller
             });
         }
 
-        // Filter by type
-        if ($request->filled('type')) {
-            $query->where('type', $request->type);
-        }
+        // Type filter removed - bas paise dene ka count hai
 
         // Filter by category
         if ($request->filled('category')) {
@@ -51,17 +48,36 @@ class LedgerController extends Controller
 
         $ledgers = $query->orderBy('entry_date', 'desc')->orderBy('created_at', 'desc')->get();
 
-        // Statistics
+        // Calculate filtered totals (bas total amount)
+        $filteredTotalAmount = $ledgers->sum('amount');
+
+        // Get selected employee for specific employee total
+        $selectedEmployee = null;
+        $employeeTotalAmount = 0;
+        if ($request->filled('employee_id')) {
+            $selectedEmployee = Employee::find($request->employee_id);
+            if ($selectedEmployee) {
+                $employeeQuery = Ledger::where('employee_id', $request->employee_id);
+                
+                // Apply same filters for employee
+                if ($request->filled('category')) {
+                    $employeeQuery->where('category', $request->category);
+                }
+                if ($request->filled('date_from')) {
+                    $employeeQuery->where('entry_date', '>=', $request->date_from);
+                }
+                if ($request->filled('date_to')) {
+                    $employeeQuery->where('entry_date', '<=', $request->date_to);
+                }
+                
+                $employeeTotalAmount = $employeeQuery->sum('amount');
+            }
+        }
+
+        // Overall Statistics (all time)
         $totalEntries = Ledger::count();
-        $totalIncome = Ledger::where('type', 'income')->sum('amount');
-        $totalExpense = Ledger::where('type', 'expense')->sum('amount');
-        $balance = $totalIncome - $totalExpense;
-        $thisMonthIncome = Ledger::where('type', 'income')
-            ->whereMonth('entry_date', now()->month)
-            ->whereYear('entry_date', now()->year)
-            ->sum('amount');
-        $thisMonthExpense = Ledger::where('type', 'expense')
-            ->whereMonth('entry_date', now()->month)
+        $totalAmount = Ledger::sum('amount');
+        $thisMonthAmount = Ledger::whereMonth('entry_date', now()->month)
             ->whereYear('entry_date', now()->year)
             ->sum('amount');
 
@@ -71,7 +87,17 @@ class LedgerController extends Controller
         // Get employees for filter
         $employees = Employee::where('status', 'active')->orderBy('name')->get();
 
-        return view('ledger.index', compact('ledgers', 'totalEntries', 'totalIncome', 'totalExpense', 'balance', 'thisMonthIncome', 'thisMonthExpense', 'categories', 'employees'));
+        return view('ledger.index', compact(
+            'ledgers', 
+            'totalEntries', 
+            'totalAmount',
+            'thisMonthAmount',
+            'categories', 
+            'employees',
+            'filteredTotalAmount',
+            'selectedEmployee',
+            'employeeTotalAmount'
+        ));
     }
 
     /**
@@ -82,7 +108,7 @@ class LedgerController extends Controller
         $request->validate([
             'entry_date' => 'required|date',
             'description' => 'required|string|max:255',
-            'type' => 'required|in:income,expense',
+            // Type removed - bas payment tracking
             'amount' => 'required|numeric|min:0.01',
             'category' => 'nullable|string|max:255',
             'reference_number' => 'nullable|string|max:255',
@@ -104,7 +130,7 @@ class LedgerController extends Controller
         $request->validate([
             'entry_date' => 'required|date',
             'description' => 'required|string|max:255',
-            'type' => 'required|in:income,expense',
+            // Type removed - bas payment tracking
             'amount' => 'required|numeric|min:0.01',
             'category' => 'nullable|string|max:255',
             'reference_number' => 'nullable|string|max:255',
@@ -126,6 +152,66 @@ class LedgerController extends Controller
 
         return redirect()->route('ledger.index')
             ->with('success', 'Ledger entry deleted successfully!');
+    }
+
+    /**
+     * Print ledger entries (with filters)
+     */
+    public function print(Request $request)
+    {
+        $query = Ledger::with('employee');
+
+        // Apply same filters as index
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function($q) use ($search) {
+                $q->where('description', 'like', "%{$search}%")
+                  ->orWhere('category', 'like', "%{$search}%")
+                  ->orWhere('reference_number', 'like', "%{$search}%")
+                  ->orWhere('notes', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('category')) {
+            $query->where('category', $request->category);
+        }
+
+        if ($request->filled('employee_id')) {
+            $query->where('employee_id', $request->employee_id);
+        }
+
+        if ($request->filled('date_from')) {
+            $query->where('entry_date', '>=', $request->date_from);
+        }
+        if ($request->filled('date_to')) {
+            $query->where('entry_date', '<=', $request->date_to);
+        }
+
+        $ledgers = $query->orderBy('entry_date', 'desc')->orderBy('created_at', 'desc')->get();
+        $filteredTotalAmount = $ledgers->sum('amount');
+
+        $selectedEmployee = null;
+        $employeeTotalAmount = 0;
+        if ($request->filled('employee_id')) {
+            $selectedEmployee = Employee::find($request->employee_id);
+            if ($selectedEmployee) {
+                $employeeQuery = Ledger::where('employee_id', $request->employee_id);
+                
+                if ($request->filled('category')) {
+                    $employeeQuery->where('category', $request->category);
+                }
+                if ($request->filled('date_from')) {
+                    $employeeQuery->where('entry_date', '>=', $request->date_from);
+                }
+                if ($request->filled('date_to')) {
+                    $employeeQuery->where('entry_date', '<=', $request->date_to);
+                }
+                
+                $employeeTotalAmount = $employeeQuery->sum('amount');
+            }
+        }
+
+        return view('ledger.print', compact('ledgers', 'filteredTotalAmount', 'selectedEmployee', 'employeeTotalAmount'));
     }
 }
 

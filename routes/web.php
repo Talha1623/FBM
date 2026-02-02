@@ -6,6 +6,8 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\PayController;
 use App\Http\Controllers\LedgerController;
+use App\Http\Controllers\ProductController;
+use App\Http\Controllers\SettingController;
 
 // Public routes
 Route::get('/', function () {
@@ -46,4 +48,15 @@ Route::middleware('auth')->group(function () {
     Route::post('/ledger', [LedgerController::class, 'store'])->name('ledger.store');
     Route::put('/ledger/{ledger}', [LedgerController::class, 'update'])->name('ledger.update');
     Route::delete('/ledger/{ledger}', [LedgerController::class, 'destroy'])->name('ledger.destroy');
+    Route::get('/ledger/print', [LedgerController::class, 'print'])->name('ledger.print');
+    
+    // Products routes
+    Route::get('/products', [ProductController::class, 'index'])->name('products.index');
+    Route::post('/products', [ProductController::class, 'store'])->name('products.store');
+    Route::put('/products/{product}', [ProductController::class, 'update'])->name('products.update');
+    Route::delete('/products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
+    
+    // Settings routes
+    Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
+    Route::post('/settings', [SettingController::class, 'update'])->name('settings.update');
 });

@@ -512,6 +512,12 @@
             <h2 style="color: #333; font-size: 24px; margin: 0;">Financial Ledger</h2>
             <p style="color: #666; font-size: 14px; margin-top: 5px;">View all financial transactions and salary payments</p>
         </div>
+        @if($ledgers->count() > 0)
+            <a href="{{ route('ledger.print', request()->all()) }}" target="_blank" class="btn-add-entry" style="text-decoration: none;">
+                <span>🖨️</span>
+                <span>Print</span>
+            </a>
+        @endif
     </div>
 
     <!-- Summary Cards -->
@@ -521,16 +527,12 @@
             <div class="stat-card-label">Total Entries</div>
         </div>
         <div class="stat-card card-income">
-            <div class="stat-card-value">Rs. {{ number_format($totalIncome, 0) }}</div>
-            <div class="stat-card-label">Total Income</div>
+            <div class="stat-card-value">Rs. {{ number_format($totalAmount, 0) }}</div>
+            <div class="stat-card-label">Total Amount</div>
         </div>
         <div class="stat-card card-expense">
-            <div class="stat-card-value">Rs. {{ number_format($totalExpense, 0) }}</div>
-            <div class="stat-card-label">Total Expense</div>
-        </div>
-        <div class="stat-card card-balance">
-            <div class="stat-card-value">Rs. {{ number_format($balance, 0) }}</div>
-            <div class="stat-card-label">Balance</div>
+            <div class="stat-card-value">Rs. {{ number_format($thisMonthAmount, 0) }}</div>
+            <div class="stat-card-label">This Month</div>
         </div>
     </div>
 
@@ -548,11 +550,6 @@
                         value="{{ request('search') }}"
                     >
                 </div>
-                <select name="type" class="filter-select">
-                    <option value="">All Types</option>
-                    <option value="income" {{ request('type') == 'income' ? 'selected' : '' }}>Income</option>
-                    <option value="expense" {{ request('type') == 'expense' ? 'selected' : '' }}>Expense</option>
-                </select>
                 <select name="category" class="filter-select">
                     <option value="">All Categories</option>
                     @foreach($categories as $category)
@@ -572,7 +569,7 @@
                 <input type="date" name="date_from" class="filter-select" value="{{ request('date_from') }}" placeholder="From Date">
                 <input type="date" name="date_to" class="filter-select" value="{{ request('date_to') }}" placeholder="To Date">
                 <button type="submit" class="btn-filter">Filter</button>
-                @if(request()->hasAny(['search', 'type', 'category', 'employee_id', 'date_from', 'date_to']))
+                @if(request()->hasAny(['search', 'category', 'employee_id', 'date_from', 'date_to']))
                     <a href="{{ route('ledger.index') }}" class="btn-clear">Clear</a>
                 @endif
             </div>
@@ -591,7 +588,6 @@
                         <th>Date</th>
                         <th>Employee</th>
                         <th>Description</th>
-                        <th>Type</th>
                         <th>Amount</th>
                         <th>Category</th>
                         <th>Reference</th>
@@ -613,13 +609,8 @@
                             </td>
                             <td><strong>{{ $ledger->description }}</strong></td>
                             <td>
-                                <span class="type-badge type-{{ $ledger->type }}">
-                                    {{ ucfirst($ledger->type) }}
-                                </span>
-                            </td>
-                            <td>
-                                <strong style="color: {{ $ledger->type == 'income' ? '#10b981' : '#ef4444' }};">
-                                    {{ $ledger->type == 'income' ? '+' : '-' }}Rs. {{ number_format($ledger->amount, 2) }}
+                                <strong style="color: #003471; font-size: 15px;">
+                                    Rs. {{ number_format($ledger->amount, 2) }}
                                 </strong>
                             </td>
                             <td>{{ $ledger->category ?? 'N/A' }}</td>
@@ -645,12 +636,44 @@
                         </tr>
                     @endforeach
                 </tbody>
+                <tfoot style="background: #f9fafb; font-weight: 600; border-top: 3px solid #003471;">
+                    <tr>
+                        <td colspan="3" style="text-align: right; padding: 15px 20px; color: #333;">
+                            <strong>Filtered Total:</strong>
+                        </td>
+                        <td style="padding: 15px 20px; text-align: right;">
+                            <span style="color: #003471; font-size: 20px; font-weight: 700;">
+                                Rs. {{ number_format($filteredTotalAmount, 2) }}
+                            </span>
+                        </td>
+                        <td colspan="3" style="padding: 15px 20px; text-align: center;">
+                            <span style="color: #666;">Total Entries: <strong>{{ $ledgers->count() }}</strong></span>
+                        </td>
+                        <td style="padding: 15px 20px;"></td>
+                    </tr>
+                    @if($selectedEmployee)
+                    <tr style="background: #eff6ff; border-top: 2px solid #3b82f6;">
+                        <td colspan="3" style="text-align: right; padding: 15px 20px; color: #1e40af;">
+                            <strong>{{ $selectedEmployee->name }} - Total:</strong>
+                        </td>
+                        <td style="padding: 15px 20px; text-align: right;">
+                            <span style="color: #1e40af; font-size: 20px; font-weight: 700;">
+                                Rs. {{ number_format($employeeTotalAmount, 2) }}
+                            </span>
+                        </td>
+                        <td colspan="3" style="padding: 15px 20px; text-align: center;">
+                            <span style="color: #1e40af;">Employee Specific</span>
+                        </td>
+                        <td style="padding: 15px 20px;"></td>
+                    </tr>
+                    @endif
+                </tfoot>
             </table>
         </div>
     @else
         <div class="empty-state">
             <div class="empty-state-icon">📒</div>
-            @if(request()->hasAny(['search', 'type', 'category', 'employee_id', 'date_from', 'date_to']))
+            @if(request()->hasAny(['search', 'category', 'employee_id', 'date_from', 'date_to']))
                 <h3 style="color: #333; margin-bottom: 10px;">No Results Found</h3>
                 <p style="color: #666; margin-bottom: 20px;">Try adjusting your search or filter criteria</p>
                 <a href="{{ route('ledger.index') }}" class="btn-clear">Clear Filters</a>

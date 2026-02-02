@@ -29,15 +29,9 @@ class DashboardController extends Controller
             ->whereYear('payment_date', now()->year)
             ->sum('amount');
 
-        // Ledger Statistics
+        // Ledger Statistics - Removed expense, only total amount
         $totalLedgerEntries = Ledger::count();
-        $totalIncome = Ledger::where('type', 'income')->sum('amount');
-        $totalExpense = Ledger::where('type', 'expense')->sum('amount');
-        $balance = $totalIncome - $totalExpense;
-        $thisMonthExpense = Ledger::where('type', 'expense')
-            ->whereMonth('entry_date', now()->month)
-            ->whereYear('entry_date', now()->year)
-            ->sum('amount');
+        $totalLedgerAmount = Ledger::sum('amount');
 
         // Recent Payments
         $recentPayments = Payment::with('employee')
@@ -51,6 +45,41 @@ class DashboardController extends Controller
             ->limit(5)
             ->get();
 
+        // Chart Data - Last 6 months payment data
+        $monthlyPayments = [];
+        $monthlyLabels = [];
+        for ($i = 5; $i >= 0; $i--) {
+            $date = now()->subMonths($i);
+            $monthlyLabels[] = $date->format('M Y');
+            $monthlyPayments[] = Payment::where('status', 'completed')
+                ->whereMonth('payment_date', $date->month)
+                ->whereYear('payment_date', $date->year)
+                ->sum('amount');
+        }
+
+        // Employee Status Distribution
+        $employeeStatusData = [
+            'active' => Employee::where('status', 'active')->count(),
+            'inactive' => Employee::where('status', 'inactive')->count(),
+        ];
+
+        // Payment Status Distribution
+        $paymentStatusData = [
+            'completed' => Payment::where('status', 'completed')->count(),
+            'pending' => Payment::where('status', 'pending')->count(),
+            'cancelled' => Payment::where('status', 'cancelled')->count(),
+        ];
+
+        // Top 5 Employees by Payment Amount (Last 30 days)
+        $topEmployees = Payment::selectRaw('employee_id, SUM(amount) as total_amount')
+            ->where('status', 'completed')
+            ->where('payment_date', '>=', now()->subDays(30))
+            ->groupBy('employee_id')
+            ->orderBy('total_amount', 'desc')
+            ->limit(5)
+            ->with('employee')
+            ->get();
+
         return view('dashboard', compact(
             'totalEmployees',
             'activeEmployees',
@@ -61,12 +90,14 @@ class DashboardController extends Controller
             'pendingPayments',
             'thisMonthPayments',
             'totalLedgerEntries',
-            'totalIncome',
-            'totalExpense',
-            'balance',
-            'thisMonthExpense',
+            'totalLedgerAmount',
             'recentPayments',
-            'recentEmployees'
+            'recentEmployees',
+            'monthlyPayments',
+            'monthlyLabels',
+            'employeeStatusData',
+            'paymentStatusData',
+            'topEmployees'
         ));
     }
 }

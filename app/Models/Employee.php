@@ -9,18 +9,21 @@ class Employee extends Model
 {
     protected $fillable = [
         'name',
-        'email',
         'phone',
         'cnic',
         'position',
+        'sections',
         'salary',
+        'daily_rate',
         'address',
         'hire_date',
         'status',
+        'shift',
     ];
 
     protected $casts = [
         'salary' => 'decimal:2',
+        'daily_rate' => 'decimal:2',
         'hire_date' => 'date',
     ];
 

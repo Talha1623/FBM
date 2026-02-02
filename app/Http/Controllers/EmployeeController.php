@@ -19,7 +19,6 @@ class EmployeeController extends Controller
             $search = $request->search;
             $query->where(function($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%")
                   ->orWhere('phone', 'like', "%{$search}%")
                   ->orWhere('cnic', 'like', "%{$search}%")
                   ->orWhere('position', 'like', "%{$search}%");
@@ -57,14 +56,14 @@ class EmployeeController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'nullable|email|unique:employees,email|max:255',
             'phone' => 'nullable|string|max:20',
             'cnic' => 'nullable|string|max:20',
             'position' => 'nullable|string|max:255',
-            'salary' => 'nullable|numeric|min:0',
+            'sections' => 'nullable|string|max:255',
             'address' => 'nullable|string',
             'hire_date' => 'nullable|date',
             'status' => 'nullable|in:active,inactive',
+            'shift' => 'nullable|in:day,night',
         ]);
 
         Employee::create($request->all());
@@ -96,14 +95,14 @@ class EmployeeController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'nullable|email|unique:employees,email,' . $employee->id . '|max:255',
             'phone' => 'nullable|string|max:20',
             'cnic' => 'nullable|string|max:20',
             'position' => 'nullable|string|max:255',
-            'salary' => 'nullable|numeric|min:0',
+            'sections' => 'nullable|string|max:255',
             'address' => 'nullable|string',
             'hire_date' => 'nullable|date',
             'status' => 'nullable|in:active,inactive',
+            'shift' => 'nullable|in:day,night',
         ]);
 
         $employee->update($request->all());
